@@ -67,6 +67,11 @@ def calculate_postfix(expression: str):
         elif token == "~":
             do_tilde(stack)
         else:
+            if "/" in token:
+                raise ValueError(
+                    f"Токен '{token}' похож на путь. "
+                    'Оберните выражение в кавычки, чтобы "~" не раскрывался.'
+                )
             stack.append(parse_number(token))
 
         print(f"Шаг '{token}': стек = {stack}")

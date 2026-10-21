@@ -66,3 +66,8 @@ class TestPostfix:
             calculate_postfix("5 +")
         with pytest.raises(ValueError):
             calculate_postfix("2 3 4 +")
+
+    def test_path_expansion_error(self):
+        """Проверка, что путь вместо ~ вызывает правильную ошибку."""
+        with pytest.raises(ValueError, match="похож на путь"):
+            calculate_postfix("2 3 /home/aver")
