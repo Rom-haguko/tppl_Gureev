@@ -5,6 +5,6 @@ class PascalError(Exception):
         self.message = message
         self.line = line
         self.column = column
-
+ 
     def format(self, filename: str) -> str:
         return f"{filename}:{self.line}:{self.column}: {self.category}: {self.message}"

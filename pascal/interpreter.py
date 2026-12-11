@@ -1,10 +1,10 @@
 from errors import PascalError
-from parser import Assign, BinOp, Block, Empty, Num, Program, UnaryOp, Var
+from parser import Assign, BinOp, Block, Empty, Num, Program, UnaryOp, Var, Print
 
 
 class Interpreter:
     def __init__(self) -> None:
-        self.scopes: list[dict[str, int | float]] = []
+        self.scopes: list[dict[str, int | float]] = [] # как стек 
 
     def _find_scope(self, name: str) -> dict[str, int | float] | None:
         for scope in reversed(self.scopes):
@@ -14,11 +14,16 @@ class Interpreter:
 
     def _eval(self, node: object) -> int | float | None:
         match node:
+            case Print(expr):
+                val = self._eval(expr)
+                print(val)
+
+                return None
             case Program(block):
                 return self._run_block(block)
             case Block():
                 self._run_block(node)
-                return None
+                return None 
             case Assign(name, expr):
                 value = self._eval(expr)
                 target = self._find_scope(name)
@@ -30,6 +35,10 @@ class Interpreter:
                 a = self._eval(left)
                 b = self._eval(right)
                 match op.value:
+                    case "MOD":
+                        if b == 0:
+                            raise PascalError("runtime", "division by zero", op.line, op.column)
+                        return a % b 
                     case "+":
                         return a + b
                     case "-":
@@ -43,9 +52,9 @@ class Interpreter:
             case UnaryOp(op, expr):
                 val = self._eval(expr)
                 return -val if op.value == "-" else +val
-            case Num(value):
+            case Num(value):  
                 return value
-            case Var(token):
+            case Var(token): 
                 name = str(token.value)
                 scope = self._find_scope(name)
                 if scope is None:

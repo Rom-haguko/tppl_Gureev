@@ -1,18 +1,18 @@
-from dataclasses import dataclass
+from dataclasses import dataclass # можно не писать init  
 
 from errors import PascalError
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True) 
 class Token:
     kind: str
-    value: object
+    value: object 
     line: int
     column: int
 
 
 class Lexer:
-    KEYWORDS = {"BEGIN", "END"}
+    KEYWORDS = {"BEGIN", "END", "MOD", "PRINT"}
     SINGLE_CHARS = {
         "+": "OPERATOR",
         "-": "OPERATOR",
@@ -22,6 +22,7 @@ class Lexer:
         "(": "LPAREN",
         ")": "RPAREN",
         ".": "DOT",
+
     }
 
     def __init__(self, text: str) -> None:
@@ -32,7 +33,7 @@ class Lexer:
 
     def _current(self) -> str | None:
         return self.text[self.pos] if self.pos < len(self.text) else None
-
+    
     def _peek(self) -> str | None:
         return self.text[self.pos + 1] if self.pos + 1 < len(self.text) else None
 
@@ -46,6 +47,7 @@ class Lexer:
 
     def _is_digit(self, ch: str | None) -> bool:
         return ch is not None and "0" <= ch <= "9"
+    
 
     def _read_number(self) -> Token:
         line, column = self.line, self.column
@@ -61,6 +63,7 @@ class Lexer:
                 self._advance()
             return Token("NUMBER", float("".join(chars)), line, column)
         return Token("NUMBER", int("".join(chars)), line, column)
+
 
     def _read_word(self) -> Token:
         line, column = self.line, self.column
@@ -103,6 +106,7 @@ class Lexer:
 
         return Token("EOF", None, self.line, self.column)
 
+    #для тестов
     def tokenize(self) -> list[Token]:
         tokens = []
         while True:
