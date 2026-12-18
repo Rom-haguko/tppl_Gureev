@@ -12,7 +12,7 @@ class SerialDevice:
         port: str,
         baudrate: int = 115200,
         timeout: float = 1.0,
-        ready_timeout: float = 0.5,
+        ready_timeout: float = 3.0,
     ) -> None:
         self.port = port
         self.baudrate = baudrate
@@ -101,6 +101,8 @@ class SerialDevice:
             raise DeviceError(f"failed to write to '{self.port}': {exc}") from exc
 
         response = self._readline(self.timeout)
+        if response == "READY":
+            response = self._readline(self.timeout)
         if response != "OK":
             detail = response if response else "no response"
             raise DeviceError(f"device rejected frame '{frame}': {detail}")
