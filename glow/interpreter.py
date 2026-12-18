@@ -52,9 +52,10 @@ class LedState:
 class TraceEntry:
     timestamp_ms: int
     leds: tuple[LedState, ...]
+    indices: tuple[int, ...]
 
     def format(self) -> str:
-        parts = " | ".join(led.format_trace(i) for i, led in enumerate(self.leds))
+        parts = " | ".join(self.leds[i].format_trace(i) for i in self.indices)
         return f"{self.timestamp_ms}ms: {parts}"
 
 
@@ -96,9 +97,9 @@ class Interpreter:
             colors.extend(["000000"] * (slot_count - len(colors)))
         return "F" + "".join(colors)
 
-    def _record_state(self) -> None:
+    def _record_state(self, indices: range) -> None:
         snapshot = tuple(led.copy() for led in self.leds)
-        self.trace.append(TraceEntry(self.time_ms, snapshot))
+        self.trace.append(TraceEntry(self.time_ms, snapshot, tuple(indices)))
         frame = self.build_frame()
         self.frames.append(frame)
         if self.device is not None:
@@ -112,24 +113,28 @@ class Interpreter:
     def _execute(self, stmt: object) -> None:
         if isinstance(stmt, SetColor):
             r, g, b = parse_hex_color(stmt.color)
-            for idx in self._target_indices(stmt.target):
+            indices = self._target_indices(stmt.target)
+            for idx in indices:
                 led = self.leds[idx]
                 led.red = r
                 led.green = g
                 led.blue = b
-            self._record_state()
+            self._record_state(indices)
         elif isinstance(stmt, SetBrightness):
-            for idx in self._target_indices(stmt.target):
+            indices = self._target_indices(stmt.target)
+            for idx in indices:
                 self.leds[idx].brightness = stmt.brightness
-            self._record_state()
+            self._record_state(indices)
         elif isinstance(stmt, TurnOn):
-            for idx in self._target_indices(stmt.target):
+            indices = self._target_indices(stmt.target)
+            for idx in indices:
                 self.leds[idx].is_on = True
-            self._record_state()
+            self._record_state(indices)
         elif isinstance(stmt, TurnOff):
-            for idx in self._target_indices(stmt.target):
+            indices = self._target_indices(stmt.target)
+            for idx in indices:
                 self.leds[idx].is_on = False
-            self._record_state()
+            self._record_state(indices)
         elif isinstance(stmt, Wait):
             duration_ms = stmt.duration * 1000 if stmt.unit == "s" else stmt.duration
             self.time_ms += duration_ms
@@ -145,7 +150,7 @@ class Interpreter:
         self.time_ms = 0
         self.trace = []
         self.frames = []
-        self._record_state()
+        self._record_state(range(len(self.leds)))
         for stmt in program.statements:
             self._execute(stmt)
         return ExecutionResult(

@@ -56,8 +56,15 @@ make run FILE=examples/blink.glow
    ```bash
    python3 main.py examples/blink.glow --port /dev/pts/13
    ```
+   Или через `Makefile`:
+   ```bash
+   make run FILE=examples/blink.glow PORT=/dev/pts/13
+   ```
 
-При работе с реальным устройством укажите соответствующий порт (например, `/dev/ttyACM0`, `/dev/ttyUSB0` или `/dev/cu.usbmodem...`).
+При работе с реальным устройством укажите соответствующий порт (например, `/dev/ttyACM0`, `/dev/ttyUSB0` или `/dev/cu.usbmodem...`):
+```bash
+make run FILE=examples/defense.glow PORT=/dev/cu.usbmodemXXXX
+```
 
 ## Тестирование и покрытие
 
