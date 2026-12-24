@@ -1,0 +1,4 @@
+temp_pressure.csv
+accel.csv
+__pycache__/
+*.pyc
