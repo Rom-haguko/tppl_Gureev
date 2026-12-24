@@ -267,8 +267,8 @@ def test_serial_device_with_pty_ok_and_err() -> None:
     slave_name = os.ttyname(slave_fd)
 
     def responder() -> None:
-        os.write(master_fd, b"READY\n")
-        for reply in (b"OK\n", b"ERR\n"):
+        os.write(master_fd, b"\n\xffboot\nREADY\n")
+        for reply in (b"READY\nOK\n", b"ERR\n"):
             buf = b""
             while not buf.endswith(b"\n"):
                 chunk = os.read(master_fd, 64)

@@ -22,7 +22,10 @@ class SerialDevice:
 
     def open(self) -> None:
         try:
-            self._fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY)
+            self._fd = os.open(
+                self.port,
+                os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK,
+            )
         except OSError as exc:
             raise DeviceError(f"cannot open port '{self.port}': {exc}") from exc
 
@@ -31,7 +34,17 @@ class SerialDevice:
         except termios.error:
             pass
 
-        self._readline(self.ready_timeout)
+        self._wait_ready()
+
+    def _wait_ready(self) -> None:
+        deadline = time.monotonic() + self.ready_timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            line = self._readline(remaining)
+            if line == "READY":
+                break
 
     def _configure_port(self, fd: int) -> None:
         attrs = termios.tcgetattr(fd)
@@ -48,9 +61,16 @@ class SerialDevice:
             | termios.IGNCR
             | termios.ICRNL
             | termios.IXON
+            | termios.IXOFF
+            | termios.IXANY
         )
         attrs[1] &= ~termios.OPOST
-        attrs[2] &= ~(termios.CSIZE | termios.PARENB)
+        attrs[2] &= ~(
+            termios.CSIZE
+            | termios.PARENB
+            | termios.CSTOPB
+            | getattr(termios, "CRTSCTS", 0)
+        )
         attrs[2] |= termios.CS8 | termios.CLOCAL | termios.CREAD
         attrs[3] &= ~(
             termios.ECHO
@@ -96,6 +116,9 @@ class SerialDevice:
             view = memoryview(data)
             written = 0
             while written < len(data):
+                _, writable, _ = select.select([], [self._fd], [], self.timeout)
+                if not writable:
+                    raise DeviceError(f"write timeout on '{self.port}'")
                 written += os.write(self._fd, view[written:])
         except OSError as exc:
             raise DeviceError(f"failed to write to '{self.port}': {exc}") from exc
