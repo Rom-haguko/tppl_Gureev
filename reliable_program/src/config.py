@@ -8,7 +8,7 @@ GET_CMD = b"get"
 CONNECTIONS_PER_SERVER = 4
 SOCKET_TIMEOUT = 2.0
 RECONNECT_DELAY = 0.2
-MAX_CONSECUTIVE_BAD = 2
+MAX_CONSECUTIVE_BAD = 1
 
 
 @dataclass
@@ -19,6 +19,7 @@ class ServerConfig:
     packet_size: int
     output_file: str
     headers: tuple[str, ...]
+    value_bounds: tuple[tuple[float, float], ...] = ()
 
 
 SERVERS = (
@@ -29,6 +30,7 @@ SERVERS = (
         packet_size=15,
         output_file="temp_pressure.csv",
         headers=("timestamp_us", "temperature", "pressure"),
+        value_bounds=((-100.0, 200.0), (100, 2000)),
     ),
     ServerConfig(
         name="server2",
@@ -37,6 +39,7 @@ SERVERS = (
         packet_size=21,
         output_file="accel.csv",
         headers=("timestamp_us", "x", "y", "z"),
+        value_bounds=((-1000, 1000), (-1000, 1000), (-1000, 1000)),
     ),
 )
 

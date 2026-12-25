@@ -39,7 +39,7 @@ def run(duration):
         stats_by_server[config.name] = stats
         queues_by_server[config.name] = data_queue
 
-        writer = CsvWriter(config.output_file, config.headers, data_queue, stats)
+        writer = CsvWriter(config.output_file, config.headers, data_queue, stats, config)
         writer_thread = threading.Thread(target=writer)
         writer_thread.start()
         writer_threads.append(writer_thread)

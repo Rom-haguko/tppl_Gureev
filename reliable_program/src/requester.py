@@ -42,6 +42,7 @@ class Requester:
         try:
             sock = socket.create_connection((host, self.config.port), timeout=timeout)
             sock.settimeout(timeout)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.sendall(AUTH_KEY)
             response = sock.recv(1024)
             if response != AUTH_OK:
@@ -67,9 +68,9 @@ class Requester:
             if left <= 0 or self.stop_event.is_set():
                 raise TimeoutError
             self.sock.settimeout(left)
-            chunk = self.sock.recv(1024)
+            chunk = self.sock.recv(self.config.packet_size - len(data))
             if not chunk:
-                return bytes(data)
+                raise ConnectionError
             data.extend(chunk)
         return bytes(data)
 

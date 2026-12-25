@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from src.config import AUTH_KEY, AUTH_OK, SERVERS, HostSelector, ServerConfig, ServerStats
-from src.protocol import parse_packet
+from src.protocol import is_valid_values, parse_packet
 from src.requester import Requester
 from src.writer import CsvWriter
 
@@ -46,6 +46,16 @@ class ProtocolTests(unittest.TestCase):
         config = SERVERS[1]
         self.assertIsNone(parse_packet(b"short", config))
 
+    def test_out_of_range_values_parsed_but_filtered_on_save(self):
+        temp_pkt = build_packet(SERVERS[0].packet_format, 1000, 999.99, -500)
+        accel_pkt = build_packet(SERVERS[1].packet_format, 1000, 5000, 0, 0)
+        temp_row = parse_packet(temp_pkt, SERVERS[0])
+        accel_row = parse_packet(accel_pkt, SERVERS[1])
+        self.assertIsNotNone(temp_row)
+        self.assertIsNotNone(accel_row)
+        self.assertFalse(is_valid_values(temp_row, SERVERS[0]))
+        self.assertFalse(is_valid_values(accel_row, SERVERS[1]))
+
 
 class HostSelectorTests(unittest.TestCase):
     def test_switches_and_wraps_around(self):
@@ -65,12 +75,13 @@ class CsvWriterTests(unittest.TestCase):
         stats = ServerStats()
         with tempfile.TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / "out.csv"
-            writer = CsvWriter(path, ("timestamp_us", "x", "y", "z"), data_queue, stats)
+            writer = CsvWriter(path, ("timestamp_us", "x", "y", "z"), data_queue, stats, SERVERS[1])
             thread = threading.Thread(target=writer)
             thread.start()
 
             data_queue.put((1, 10, 20, 30))
             data_queue.put((1, 10, 20, 30))
+            data_queue.put((3, 5000, 0, 0))
             data_queue.put((2, 11, 21, 31))
             data_queue.put(None)
             thread.join(timeout=2)
